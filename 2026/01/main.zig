@@ -3,19 +3,39 @@ const std = @import("std");
 
 pub fn main(init: std.process.Init) !void {
     _ = init;
+    // 1000 seems a valid upper bound based on three-digit inputs?
+    const MAX_ID: usize = 1000;
+    const COUNT: usize = 3;
     const input = @embedFile("input.txt");
     {
-        // 1000 seems a valid upper bound based on three-digit inputs?
-        const result = try part_1(1000, 3, input);
+        const result = try part_1(MAX_ID, COUNT, input);
         std.debug.print("part 1 result: {}\n", .{result});
     }
     {
-        const result = try part_2(input);
+        const result = try part_2(MAX_ID, COUNT, input);
         std.debug.print("part 2 result: {}\n", .{result});
     }
 }
 
+fn cmp_part_1(a: usize, b: usize) bool {
+    return a > b;
+}
+
 pub fn part_1(comptime MAX: usize, comptime TOP: usize, input: []const u8) !usize {
+    return solve(MAX, TOP, input, cmp_part_1);
+}
+
+fn cmp_part_2(a: usize, b: usize) bool {
+    return b == 0 or a < b;
+}
+
+pub fn part_2(comptime MAX: usize, comptime BOTTOM: usize, input: []const u8) !usize {
+    return solve(MAX, BOTTOM, input, cmp_part_2);
+}
+
+const CompareFn = *const fn (a: usize, b: usize) bool;
+
+fn solve(comptime MAX: usize, comptime TOP: usize, input: []const u8, cmp_fn: CompareFn) !usize {
     var id_counts = [_]usize{0} ** MAX;
     var id_iter = std.mem.tokenizeSequence(u8, input, "\n");
     while (id_iter.next()) |id_str| {
@@ -29,7 +49,7 @@ pub fn part_1(comptime MAX: usize, comptime TOP: usize, input: []const u8) !usiz
         const id_count = id_counts[id];
         if (id_count == 0) continue; // ignore zeros
         for (0..top.len) |idx| {
-            if (id_count > id_counts[top[idx]]) {
+            if (cmp_fn(id_count, id_counts[top[idx]])) {
                 for (0..top.len) |jdx| {
                     const to = top.len - jdx - 1;
                     if (to == idx) break;
@@ -48,11 +68,6 @@ pub fn part_1(comptime MAX: usize, comptime TOP: usize, input: []const u8) !usiz
     }
 
     return result;
-}
-
-pub fn part_2(input: []const u8) !usize {
-    _ = input;
-    return 0;
 }
 
 const testing = std.testing;
@@ -85,4 +100,6 @@ test "part 1 example input" {
     try testing.expectEqual(part_1(100, 3, EXAMPLE_INPUT), 186276);
 }
 
-test "part 2 example input" {}
+test "part 2 example input" {
+    try testing.expectEqual(part_2(100, 3, EXAMPLE_INPUT), 193050);
+}
