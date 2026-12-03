@@ -8,6 +8,10 @@ pub fn main(init: std.process.Init) !void {
         const result = try part_1(input);
         std.debug.print("part 1 result: {}\n", .{result});
     }
+    {
+        const result = try part_2(input);
+        std.debug.print("part 2 result: {}\n", .{result});
+    }
 }
 
 pub fn part_1(input: []const u8) !usize {
@@ -40,6 +44,36 @@ fn distance_from_r(ch: u8) !u8 {
     };
 }
 
+pub fn part_2(input: []const u8) !usize {
+    var counts = [_]usize{0} ** 6;
+    for (input) |next| {
+        if (!std.ascii.isAlphabetic(next)) break;
+        const pos: usize = switch (next) {
+            'r' => 0,
+            'v' => 1,
+            'b' => 2,
+            'g' => 3,
+            'y' => 4,
+            'o' => 5,
+            else => return error.Unexpected,
+        };
+        counts[pos] += 1;
+    }
+
+    var total: usize = 1;
+    var delta: usize = 1;
+    for (0..counts.len) |idx| {
+        if (counts[idx] == 0) {
+            delta += 1;
+            continue;
+        }
+        total += (counts[idx] * 6) - delta;
+        delta = 1;
+    }
+
+    return total;
+}
+
 const testing = std.testing;
 
 test "part 1 example input" {
@@ -49,4 +83,9 @@ test "part 1 example input" {
     try testing.expectEqual(part_1("vvvvvv"), 35);
 }
 
-test "part 2 example input" {}
+test "part 2 example input" {
+    try testing.expectEqual(part_2("rybryb"), 32);
+    try testing.expectEqual(part_2("vrvbvg"), 33);
+    try testing.expectEqual(part_2("groovyyoyo"), 55);
+    try testing.expectEqual(part_2("roygbvroygbvroygbv"), 103);
+}
