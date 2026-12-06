@@ -7,7 +7,13 @@ pub fn main(init: std.process.Init) !void {
         const result = try part_1(init.gpa, input);
         std.debug.print("part 1 result: {}\n", .{result});
     }
+    {
+        const result = try part_2(init.gpa, input);
+        std.debug.print("part 2 result: {}\n", .{result});
+    }
 }
+
+const ValueSet = std.AutoHashMapUnmanaged(usize, void);
 
 pub fn part_1(allocator: std.mem.Allocator, comptime input: []const u8) !usize {
     var button_list: std.ArrayListUnmanaged(Button) = .empty;
@@ -19,7 +25,7 @@ pub fn part_1(allocator: std.mem.Allocator, comptime input: []const u8) !usize {
         try button_list.append(allocator, button);
     }
 
-    var result_set: std.AutoHashMapUnmanaged(usize, void) = .empty;
+    var result_set: ValueSet = .empty;
     defer result_set.deinit(allocator);
 
     // evaluate every combination of 1, 2, and 3 button presses
@@ -49,6 +55,38 @@ pub fn part_1(allocator: std.mem.Allocator, comptime input: []const u8) !usize {
     while (result_iter.next()) |result| result_total += result.*;
 
     return result_total;
+}
+
+pub fn part_2(allocator: std.mem.Allocator, comptime input: []const u8) !usize {
+    var button_list: std.ArrayListUnmanaged(Button) = .empty;
+    defer button_list.deinit(allocator);
+
+    var button_iter = std.mem.tokenizeAny(u8, input, " \n");
+    while (button_iter.next()) |button_str| {
+        const button = try parse_button(button_str);
+        try button_list.append(allocator, button);
+    }
+
+    var result_set: ValueSet = .empty;
+    defer result_set.deinit(allocator);
+
+    const MAX_VALUE: usize = 9999;
+    try continue_button_sequence(MAX_VALUE, allocator, &result_set, 0, button_list.items);
+
+    var result_total: usize = 0;
+    var result_iter = result_set.keyIterator();
+    while (result_iter.next()) |result| result_total += result.*;
+
+    return result_total;
+}
+
+fn continue_button_sequence(comptime MAX_VALUE: usize, allocator: std.mem.Allocator, result_set: *ValueSet, value: usize, button_list: []const Button) !void {
+    try result_set.put(allocator, value, {});
+    for (button_list) |button| {
+        const new_value = press_button(value, button);
+        if (new_value > MAX_VALUE or result_set.contains(new_value)) continue;
+        try continue_button_sequence(MAX_VALUE, allocator, result_set, new_value, button_list);
+    }
 }
 
 const Button = union(Button.Op) {
@@ -231,7 +269,12 @@ test "button press sequences" {
     try testing.expectEqual(999, press_button_sequence(&[_]Button{ try parse_button("[9]"), try parse_button("[9]"), try parse_button("[9]") }));
 }
 
+const EXAMPLE_INPUT = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+
 test "part 1 example input" {
-    const EXAMPLE_INPUT = "[9] [*9] [/2] [1->9] [oct] [bksp]";
     try testing.expectEqual(4268, part_1(testing.allocator, EXAMPLE_INPUT));
+}
+
+test "part 2 example input" {
+    try testing.expectEqual(35332647, part_2(testing.allocator, EXAMPLE_INPUT));
 }
